@@ -40,7 +40,7 @@ export interface BuildMessageInput {
 }
 
 /**
- * Build a raw RFC 2822 message buffer, suitable for `IMAP APPEND` to the
+ * Build a raw RFC 2822 message buffer (Bcc header included, see `stripBcc`), suitable for `IMAP APPEND` to the
  * Drafts folder, a Sent-folder backup after SMTP send, or any other
  * on-the-wire scenario that needs a parseable message.
  *
@@ -67,7 +67,27 @@ export async function buildRawMessage(input: BuildMessageInput): Promise<Buffer>
 
   const composer = new MailComposer(options);
   const message = composer.compile();
+  // Drafts and Sent copies need the Bcc header: imap_send_draft reads its
+  // recipients back from it.
+  message.keepBcc = true;
   return await message.build();
+}
+
+/**
+ * Remove Bcc headers from a raw message. Everything that leaves the mailbox
+ * must go through this, or hidden recipients become visible to everyone.
+ */
+export function stripBcc(raw: Buffer): Buffer {
+  const text = raw.toString('latin1'); // 1 char = 1 byte, so the body survives untouched
+  const blank = /\r?\n\r?\n/.exec(text);
+  const end = blank ? blank.index + blank[0].length : text.length;
+  const headers = text.slice(0, end);
+  const stripped = headers.replace(
+    /^(?:resent-)?bcc[ \t]*:[^\n]*(?:\n[ \t][^\n]*)*(?:\n|$)/gim,
+    '',
+  );
+  if (stripped === headers) return raw;
+  return Buffer.concat([Buffer.from(stripped, 'latin1'), raw.subarray(end)]);
 }
 
 /** nodemailer leaves an entry it cannot parse out of the headers without an error. */

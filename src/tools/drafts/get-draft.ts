@@ -45,8 +45,13 @@ export const getDraftTool = defineTool({
     const envelope = await ensureEnvelopeCached(ctx, folder, args.uid, args.max_staleness_seconds);
     const body = await ensureBodyCached(ctx, folder, args.uid);
 
+    const { bcc } = JSON.parse(envelope.envelopeJson) as { bcc?: { address?: string }[] };
+
     const structured = {
       ...projectEmailSummary(envelope),
+      // Shown because imap_update_draft replaces every field: a caller that
+      // cannot see the Bcc would drop it.
+      bcc: bcc?.flatMap((a) => a.address || []) ?? null,
       body_text: body.bodyText,
       body_html: body.bodyHtml,
     };
@@ -67,6 +72,7 @@ function formatDraftMarkdown(d: {
   subject: string | null;
   to: string[] | null;
   cc: string[] | null;
+  bcc: string[] | null;
   date: string | null;
   body_text: string | null;
   body_html: string | null;
@@ -75,6 +81,7 @@ function formatDraftMarkdown(d: {
   lines.push(`**Subject:** ${d.subject ?? '(no subject)'}`);
   lines.push(`**To:** ${(d.to ?? []).join(', ') || '(not set)'}`);
   if (d.cc && d.cc.length > 0) lines.push(`**Cc:** ${d.cc.join(', ')}`);
+  if (d.bcc && d.bcc.length > 0) lines.push(`**Bcc:** ${d.bcc.join(', ')}`);
   if (d.date) lines.push(`**Last modified:** ${d.date}`);
   lines.push('', '---', '');
   if (d.body_text && d.body_text.trim().length > 0) {

@@ -3,6 +3,8 @@ import { listDraftsTool } from '@/tools/drafts/list-drafts';
 import { createDraftTool } from '@/tools/drafts/create-draft';
 import { updateDraftTool } from '@/tools/drafts/update-draft';
 import { sendEmailTool } from '@/tools/send/send-email';
+import { sendDraftTool } from '@/tools/send/send-draft';
+import { getDraftTool } from '@/tools/drafts/get-draft';
 import { listEmailsTool } from '@/tools/emails/list-emails';
 import { getEmailTool } from '@/tools/emails/get-email';
 import { getAttachmentTool } from '@/tools/attachments/get-attachment';
@@ -292,5 +294,44 @@ describeIfGreenmail('integration: compose/send/attachment against GreenMail', ()
     expect(attBody.filename).toBe('test.pdf');
     const decoded = Buffer.from(attBody.content_base64, 'base64');
     expect(decoded.equals(pdfBytes)).toBe(true);
+  });
+
+  it('delivers a draft to Cc and Bcc without revealing the Bcc', async () => {
+    const subject = 'draft with hidden recipient';
+    const created = await createDraftTool.handler(
+      { to: 'to@localhost', cc: 'cc@localhost', bcc: 'test@localhost', subject, body: 'x' },
+      harness.ctx,
+    );
+    const { uid, folder } = created.structuredContent as { uid: number; folder: string };
+
+    const draft = await getDraftTool.handler(
+      { uid, folder, max_staleness_seconds: 0, response_format: 'markdown' },
+      harness.ctx,
+    );
+    expect(draft.structuredContent).toMatchObject({
+      cc: ['cc@localhost'],
+      bcc: ['test@localhost'],
+    });
+
+    const sent = await sendDraftTool.handler({ uid, folder }, harness.ctx);
+    const sentFolder = (sent.structuredContent as { sent_folder: string }).sent_folder;
+
+    const headersIn = async (mailbox: string): Promise<string> => {
+      const imap = await harness.ctx.imap.connection();
+      const lock = await imap.getMailboxLock(mailbox);
+      try {
+        const msg = await imap.fetchOne('*', { source: true });
+        return msg && msg.source ? msg.source.toString() : '';
+      } finally {
+        lock.release();
+      }
+    };
+
+    // test@localhost is only in Bcc, so its INBOX copy proves the delivery.
+    const received = await headersIn('INBOX');
+    expect(received).toContain(`Subject: ${subject}`);
+    expect(received).toMatch(/^Cc: cc@localhost\r?$/m);
+    expect(received).not.toMatch(/^bcc:/im);
+    expect(await headersIn(sentFolder)).toMatch(/^Bcc: test@localhost\r?$/m);
   });
 });

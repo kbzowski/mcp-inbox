@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { defineTool } from '../define-tool';
-import { buildRawMessage } from '../../imap/mime-builder';
+import { buildRawMessage, stripBcc } from '../../imap/mime-builder';
 import { ensureBodyAndSource, ensureEnvelopeCached } from '../emails/shared';
 import { flattenCompose, sendRawAndAppendSent } from './shared';
 import {
@@ -101,7 +101,7 @@ export const forwardTool = defineTool({
       attachments: [
         {
           filename: emlFilename(original.subject),
-          content: source,
+          content: stripBcc(source), // a forwarded Sent message still has its Bcc
           contentType: 'message/rfc822',
           contentDisposition: 'attachment',
         },

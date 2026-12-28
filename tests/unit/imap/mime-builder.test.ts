@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { simpleParser, type AddressObject } from 'mailparser';
-import { buildRawMessage } from '../../../src/imap/mime-builder';
+import { buildRawMessage, stripBcc } from '../../../src/imap/mime-builder';
 
 /** Narrow mailparser's `AddressObject | AddressObject[]` to a text blob. */
 function addrText(a: AddressObject | AddressObject[] | undefined): string {
@@ -175,5 +175,44 @@ describe('buildRawMessage', () => {
       text: 'x',
     });
     expect(raw.toString()).toMatch(/^To: bob@example\.com, Carol <carol@example\.com>\r$/m);
+  });
+
+  it('keeps Cc and Bcc in the built message', async () => {
+    const parsed = await simpleParser(
+      await buildRawMessage({
+        from: 'alice@example.com',
+        to: 'bob@example.com',
+        cc: ['carol@example.com', 'Dan <dan@example.com>'],
+        bcc: 'hidden@example.com',
+        subject: 'x',
+        text: 'x',
+      }),
+    );
+    expect(addrText(parsed.cc)).toBe('carol@example.com, "Dan" <dan@example.com>');
+    expect(addrText(parsed.bcc)).toBe('hidden@example.com');
+  });
+});
+
+describe('stripBcc', () => {
+  it.each(['\r\n', '\n'])('removes folded and repeated Bcc headers only (%j)', (nl) => {
+    const raw = [
+      'BCC: a@x.pl,',
+      ' b@x.pl,',
+      '\tc@x.pl',
+      'To: d@x.pl',
+      'Resent-Bcc: e@x.pl',
+      'X-Bcc: keep',
+      'Bcc : f@x.pl',
+      '',
+      'Bcc: body text żółw',
+    ].join(nl);
+    expect(stripBcc(Buffer.from(raw)).toString()).toBe(
+      ['To: d@x.pl', 'X-Bcc: keep', '', 'Bcc: body text żółw'].join(nl),
+    );
+  });
+
+  it('returns a message without Bcc untouched', () => {
+    const raw = Buffer.from('To: d@x.pl\r\n\r\nBcc: body\r\n');
+    expect(stripBcc(raw)).toBe(raw);
   });
 });

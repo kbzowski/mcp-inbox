@@ -2,6 +2,7 @@ import { createTransport } from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import type { AppConfig } from '../config/env';
 import { mapSmtpError } from '../errors/mapper';
+import { stripBcc } from '../imap/mime-builder';
 import { createLogger } from '../utils/logger';
 
 const log = createLogger('mcp-inbox:smtp');
@@ -50,7 +51,8 @@ export class SmtpClient {
   /**
    * Send a pre-built raw RFC 2822 message. Uses the explicit envelope
    * to avoid relying on header parsing - the envelope from/to are
-   * what actually drive SMTP delivery.
+   * what actually drive SMTP delivery. The Bcc header is removed here, so
+   * no caller can reveal hidden recipients.
    */
   async sendRaw(
     raw: Buffer,
@@ -64,7 +66,7 @@ export class SmtpClient {
           from: envelope.from,
           to: envelope.to,
         },
-        raw,
+        raw: stripBcc(raw),
       })) as { messageId?: string; response?: string };
       return {
         messageId: info.messageId ?? null,
