@@ -60,8 +60,7 @@
     "format:check": "oxfmt --check .",
     "db:generate": "drizzle-kit generate",
     "prepare": "lefthook install",
-    "prepublishOnly": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "release": "changeset publish"
+    "prepublishOnly": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.3",

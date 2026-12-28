@@ -91,7 +91,6 @@ Off unless `IMAP_EMBEDDINGS_BASE_URL` is set. `imap_index_folder` builds a per-f
 | `npm run test` | Vitest unit tests |
 | `npm run test:integration` | Vitest integration (requires GreenMail) |
 | `npm run db:generate` | drizzle-kit generate migrations from `src/cache/schema.ts` |
-| `npm run release` | `changeset publish` - do not use, see Release below |
 
 ## Release
 
