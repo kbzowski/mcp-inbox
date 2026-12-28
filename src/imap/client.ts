@@ -29,6 +29,8 @@ export async function createImapConnection(config: AppConfig['imap']): Promise<I
       pass: config.password,
     },
     ...(config.tls && !config.tlsRejectUnauthorized ? { tls: { rejectUnauthorized: false } } : {}),
+    // An empty value keeps the OS name and version out of the ID command.
+    clientInfo: { os: '' },
     // We own the logger; mute ImapFlow's built-in console logger.
     logger: false,
     // Our own timeout policy.
