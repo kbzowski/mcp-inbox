@@ -20,7 +20,7 @@ export async function setup(): Promise<void> {
   // Docker Desktop running). Tests run via `passWithNoTests: true` and
   // the test files themselves check for the env markers.
   try {
-    container = await new GenericContainer('greenmail/standalone:2.1.0')
+    container = await new GenericContainer('greenmail/standalone:2.1.19')
       .withExposedPorts(3143, 3025)
       .withEnvironment({
         // hostname=0.0.0.0 is critical - by default GreenMail binds to
@@ -28,8 +28,10 @@ export async function setup(): Promise<void> {
         // can't route to. Without it, TCP handshakes succeed at the
         // proxy layer but the server never sees the connection and
         // ImapFlow reports ClosedAfterConnectText.
+        // STARTTLS is on by default since 2.1.16 with a self-signed certificate,
+        // which both clients upgrade to and then reject.
         GREENMAIL_OPTS:
-          '-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test:test@localhost -Dgreenmail.verbose',
+          '-Dgreenmail.setup.test.all -Dgreenmail.setup.starttlsenabled=false -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test:test@localhost -Dgreenmail.verbose',
       })
       // Port-open alone isn't enough - GreenMail briefly accepts then drops
       // connections while its server list initializes. Wait for the log

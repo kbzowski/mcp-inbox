@@ -12,7 +12,7 @@ services:
         condition: service_completed_successfully
 
   ollama:
-    image: ollama/ollama:0.40.16
+    image: ollama/ollama:0.40.26
     restart: unless-stopped
     volumes:
       - ollama-models:/root/.ollama
@@ -22,7 +22,7 @@ services:
       retries: 20
 
   ollama-pull:
-    image: ollama/ollama:0.40.16
+    image: ollama/ollama:0.40.26
     environment:
       OLLAMA_HOST: http://ollama:11434
     entrypoint: ['ollama', 'pull', '${OLLAMA_EMBED_MODEL:-snowflake-arctic-embed2}']
