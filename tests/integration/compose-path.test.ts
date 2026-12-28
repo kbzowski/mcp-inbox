@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { listDraftsTool } from '@/tools/drafts/list-drafts';
 import { createDraftTool } from '@/tools/drafts/create-draft';
 import { updateDraftTool } from '@/tools/drafts/update-draft';
@@ -316,22 +316,25 @@ describeIfGreenmail('integration: compose/send/attachment against GreenMail', ()
     const sent = await sendDraftTool.handler({ uid, folder }, harness.ctx);
     const sentFolder = (sent.structuredContent as { sent_folder: string }).sent_folder;
 
-    const headersIn = async (mailbox: string): Promise<string> => {
+    const sourceIn = async (mailbox: string): Promise<string> => {
       const imap = await harness.ctx.imap.connection();
       const lock = await imap.getMailboxLock(mailbox);
       try {
-        const msg = await imap.fetchOne('*', { source: true });
-        return msg && msg.source ? msg.source.toString() : '';
+        await imap.noop();
+        const uids = await imap.search({ subject }, { uid: true });
+        const msg =
+          uids && uids[0] && (await imap.fetchOne(uids[0], { source: true }, { uid: true }));
+        if (!msg || !msg.source) throw new Error(`"${subject}" is not in ${mailbox}`);
+        return msg.source.toString();
       } finally {
         lock.release();
       }
     };
 
     // test@localhost is only in Bcc, so its INBOX copy proves the delivery.
-    const received = await headersIn('INBOX');
-    expect(received).toContain(`Subject: ${subject}`);
+    const received = await vi.waitFor(() => sourceIn('INBOX'), { timeout: 5_000, interval: 100 });
     expect(received).toMatch(/^Cc: cc@localhost\r?$/m);
     expect(received).not.toMatch(/^bcc:/im);
-    expect(await headersIn(sentFolder)).toMatch(/^Bcc: test@localhost\r?$/m);
+    expect(await sourceIn(sentFolder)).toMatch(/^Bcc: test@localhost\r?$/m);
   });
 });
