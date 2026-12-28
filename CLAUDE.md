@@ -91,24 +91,11 @@ Off unless `IMAP_EMBEDDINGS_BASE_URL` is set. `imap_index_folder` builds a per-f
 | `npm run test` | Vitest unit tests |
 | `npm run test:integration` | Vitest integration (requires GreenMail) |
 | `npm run db:generate` | drizzle-kit generate migrations from `src/cache/schema.ts` |
-| `npm run release` | `changeset publish` - publish a new version |
+| `npm run release` | `changeset publish` - do not use, see Release below |
 
 ## Release
 
-First publish (0.1.0):
-
-```bash
-# Fresh build + verify everything passes
-npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build
-
-# See what ends up in the tarball
-npm pack --dry-run
-
-# Publish with provenance (requires npm login)
-npm publish --provenance --access public
-```
-
-Subsequent releases use changesets:
+Releases are published by `.github/workflows/release.yml` when a `v*` tag is pushed. It authenticates through npm Trusted Publishing (OIDC), so there is no token. Never publish from a local machine: provenance only works inside GitHub Actions.
 
 ```bash
 # 1. While making changes, for each user-visible change:
@@ -116,9 +103,13 @@ npx changeset add
 
 # 2. When ready to release - bumps package.json, writes CHANGELOG.md:
 npx changeset version
+npm install --package-lock-only   # syncs the version into package-lock.json
 
-# 3. Publish:
-npm run release
+# 3. Commit as "chore: release X.Y.Z", push, and wait for green CI
+#    (the release workflow does not run the integration tests).
+
+# 4. Tag that commit - this publishes to npm:
+git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
 Changesets maps `patch | minor | major` in each changeset file to a
