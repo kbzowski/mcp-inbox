@@ -1,5 +1,5 @@
 # Debian slim, not Alpine: sqlite-vec ships no musl binary.
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # --ignore-scripts skips the lefthook "prepare" hook (no git in the image).
@@ -7,7 +7,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM node:24-slim
+FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production \
     IMAP_CACHE_DIR=/data

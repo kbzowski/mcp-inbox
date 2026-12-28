@@ -8,7 +8,7 @@ MCP server exposing IMAP/SMTP email over a fast local SQLite cache. Published to
 
 ## Runtime & tooling
 
-- **Node.js 24 LTS** - `engines.node: ">=24.0.0"`. SQLite via Node's built-in `node:sqlite` (zero native deps, zero install scripts, no ABI mismatches). `node:sqlite` still emits an ExperimentalWarning on load; it's filtered by `src/utils/suppress-sqlite-warning.ts`, which only works because the build emits `dist/index.js` and `dist/app.js` as separate files and the entry dynamically imports the app (see `scripts/build.mjs`). Don't collapse the two bundles.
+- **Node.js 26 LTS** for dev and Docker; the package supports `engines.node: ">=24.0.0"` and CI tests both. SQLite via Node's built-in `node:sqlite` (zero native deps, zero install scripts, no ABI mismatches). `node:sqlite` emits an ExperimentalWarning on load in early 24.x (gone by 24.15); it's filtered by `src/utils/suppress-sqlite-warning.ts`, which only works because the build emits `dist/index.js` and `dist/app.js` as separate files and the entry dynamically imports the app (see `scripts/build.mjs`). Don't collapse the two bundles.
 - **TypeScript strict** with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Do not disable.
 - **oxlint + oxfmt** replace ESLint and Prettier. Type-aware rules run through `oxlint-tsgolint`, so `npm run lint` needs `--type-aware` to catch anything about types. Config lives in `.oxlintrc.json` / `.oxfmtrc.json`. oxfmt handles JS/TS/JSON only - the three HTML/CSS files under `thunderbird-plugin/src/` are no longer auto-formatted.
 - **ESM only** (`"type": "module"`). Use `.js` import extensions in source (TS resolves them at compile time).
