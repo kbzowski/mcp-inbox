@@ -1,5 +1,17 @@
 # @kbzowski/mcp-inbox
 
+## 0.7.0
+
+### Minor Changes
+
+- 34dad86: Attachments without base64 in the model context. Over HTTP, `imap_create_upload` returns a one-time URL; upload the file with `curl -T file URL` and pass `{ "upload_id": ... }` in `attachments` of `imap_send_email`, `imap_reply`, `imap_forward`, `imap_create_draft` or `imap_update_draft`. Up to 25 MB per file, held in memory and deleted once the message is sent or saved, or after an hour. Set `MCP_PUBLIC_URL` when clients reach the server elsewhere than `http://127.0.0.1:<port>`.
+- 34dad86: Move to MCP TypeScript SDK v2 (`@modelcontextprotocol/server` + `@modelcontextprotocol/node`, replacing `@modelcontextprotocol/sdk`). The server now speaks the 2026-07-28 protocol to clients that negotiate it, over both stdio and HTTP, and keeps serving 2025-era clients unchanged. Over HTTP, 2025-era requests are now answered as an SSE stream instead of a single JSON body; standard MCP clients accept both.
+
+### Patch Changes
+
+- 87afb0e: Fix Bcc handling. Drafts now keep their Bcc recipients, so `imap_send_draft` delivers to them, and `imap_get_draft` shows them. Sending a draft written in another mail client no longer reveals its Bcc header to the other recipients, and neither does forwarding a message from Sent. Sent copies now record the Bcc.
+- 831e75d: Security updates: nodemailer 11.4.1, mailparser 3.15.15 and imapflow 2.15.2 (recipient misrouting, denial of service from crafted HTML or a hostile server). An address that cannot be parsed, such as `bob@example.com Bob`, is now refused with an error naming the field instead of being left out of the message, and `imap_send_draft` refuses a draft that contains one. The OS name and version that newer imapflow reports to the mail server are switched off.
+
 ## 0.6.1
 
 ### Patch Changes
