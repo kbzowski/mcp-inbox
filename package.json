@@ -79,7 +79,7 @@
     "drizzle-kit": "1.0.0-rc.6",
     "esbuild": "^0.28.2",
     "lefthook": "^2.3.3",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^7.1.2000",
     "testcontainers": "^12.2.4",
