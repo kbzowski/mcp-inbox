@@ -10,7 +10,7 @@ import { fakeConfig } from '../helpers/fake-embeddings';
  */
 function offlineContext(overrides: Partial<ToolContext>): ToolContext {
   return {
-    db: {} as ToolContext['db'],
+    db: {},
     imap: { connection: () => Promise.reject(new Error('network access attempted')) },
     smtp: {},
     cacheConfig: { dir: '/tmp', defaultStalenessSec: 60, bodyRetainDays: 180 },
