@@ -58,6 +58,9 @@ const EnvSchema = z
     MCP_HTTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     MCP_HTTP_HOST: z.string().min(1).default('127.0.0.1'),
     MCP_AUTH_TOKEN: z.string().min(16, 'MCP_AUTH_TOKEN must be at least 16 characters').optional(),
+    // Base of the upload URLs imap_create_upload hands out; the server can't
+    // know its own address behind Docker port mapping or a reverse proxy.
+    MCP_PUBLIC_URL: z.url().optional(),
 
     // Debug
     DEBUG: z.string().optional(),
@@ -110,7 +113,14 @@ const EnvSchema = z
     http:
       raw.MCP_HTTP_PORT === undefined
         ? null
-        : { port: raw.MCP_HTTP_PORT, host: raw.MCP_HTTP_HOST, token: raw.MCP_AUTH_TOKEN! },
+        : {
+            port: raw.MCP_HTTP_PORT,
+            host: raw.MCP_HTTP_HOST,
+            token: raw.MCP_AUTH_TOKEN!,
+            publicUrl: (
+              raw.MCP_PUBLIC_URL ?? `http://127.0.0.1:${String(raw.MCP_HTTP_PORT)}`
+            ).replace(/\/+$/, ''),
+          },
     debug: raw.DEBUG ?? '',
   }));
 

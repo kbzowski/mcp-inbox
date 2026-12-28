@@ -64,7 +64,8 @@
     "release": "changeset publish"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "drizzle-orm": "1.0.0-rc.6",
     "imapflow": "^2.12.2",
     "mailparser": "^3.15.0",

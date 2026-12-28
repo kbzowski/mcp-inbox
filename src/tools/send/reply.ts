@@ -5,7 +5,12 @@ import { createLogger } from '../../utils/logger';
 import { ensureEnvelopeCached } from '../emails/shared';
 import { applyFlags } from '../emails/flags';
 import { flattenCompose, sendRawAndAppendSent } from './shared';
-import { AddressList, AttachmentList, toMessageAttachments } from '../compose-schema';
+import {
+  AddressList,
+  AttachmentList,
+  releaseUploads,
+  toMessageAttachments,
+} from '../compose-schema';
 const log = createLogger('mcp-inbox:send');
 
 const Input = z.object({
@@ -71,7 +76,7 @@ export const replyTool = defineTool({
       await fetchReferencesHeader(ctx, args.folder, args.uid),
       parsedEnvelope.messageId,
     );
-    const attachments = toMessageAttachments(args.attachments);
+    const attachments = toMessageAttachments(args.attachments, ctx.uploads);
 
     const raw = await buildRawMessage({
       from,
@@ -95,6 +100,7 @@ export const replyTool = defineTool({
       ...(bcc.length > 0 && { bcc }),
     };
     const result = await sendRawAndAppendSent(ctx, raw, envelope);
+    releaseUploads(args.attachments, ctx.uploads);
 
     // Best-effort, exactly like the Sent-folder append: the reply is already
     // delivered, and reporting a flag stumble as a failure would make the

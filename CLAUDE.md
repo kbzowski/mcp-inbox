@@ -43,6 +43,7 @@ src/
 - **IMAP UIDs are folder-scoped.** Every tool that accepts a `uid` must also accept a `folder`. Don't assume INBOX.
 - **Drafts**: `update_draft` is append-then-delete, never delete-then-append - a failure in the middle must not lose the user's draft.
 - **Semantic search must never become load-bearing.** It is optional, opt-in per folder, and unavailable on some platforms. Every failure path has to name `imap_search_emails` as the fallback, and no existing tool may start depending on the vector index.
+- **Uploads (`PUT /uploads/<id>`, HTTP only) skip the bearer token: the single-use id is the credential.** Never log it or put it in an error message. Release an upload only after the message is sent or saved, so a failed send can be retried without re-uploading.
 - **Never hold the mailbox lock across an HTTP call.** One IMAP connection serves the whole server, so an embeddings round-trip inside a lock stalls every other tool.
 
 ## Cache layer

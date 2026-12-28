@@ -6,6 +6,7 @@ describe('tool registry', () => {
     const names = tools.map((t) => t.name).toSorted();
     expect(names).toEqual([
       'imap_create_draft',
+      'imap_create_upload',
       'imap_delete_email',
       'imap_delete_multiple',
       'imap_forward',

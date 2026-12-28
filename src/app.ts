@@ -1,6 +1,5 @@
 import { join } from 'node:path';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import type { Server as HttpServer } from 'node:http';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { startHttpServer } from './http';
 import { loadConfig, type AppConfig } from './config/env';
 import { DEFAULT_MIGRATIONS_FOLDER, openCache } from './cache/db';
@@ -10,6 +9,7 @@ import { IndexSweeper } from './cache/indexer';
 import { ImapClient } from './imap/client';
 import { SmtpClient } from './smtp/client';
 import { createMcpServer } from './server';
+import { UploadStore } from './uploads';
 import type { ToolContext } from './tools/define-tool';
 import { configureLogger, rootLogger } from './utils/logger';
 
@@ -57,6 +57,7 @@ try {
     cacheConfig: config.cache,
     embeddings: config.embeddings,
     vectorsAvailable: cache.vectorsAvailable,
+    uploads: config.http ? new UploadStore(config.http.publicUrl) : null,
     defaults: {
       fromAddress: config.imap.user,
     },
@@ -92,10 +93,11 @@ try {
       : null;
   sweeper?.start();
 
-  // HTTP: one stateless Server per request, all sharing ctx (one IMAP
-  // connection, one cache). Stdio: a single long-lived Server.
-  const server = createMcpServer(ctx);
-  let httpServer: HttpServer | null = null;
+  // Both transports build Servers from one factory sharing ctx (one IMAP
+  // connection, one cache): HTTP one per request, stdio one per connection.
+  const makeServer = () => createMcpServer(ctx);
+  let mcp: { close: () => Promise<void> } | null = null;
+  let httpServer: { close: () => unknown } | null = null;
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
@@ -104,7 +106,7 @@ try {
     rootLogger.info('shutting down', { signal });
     httpServer?.close();
     try {
-      await server.close();
+      await mcp?.close();
     } catch (err) {
       rootLogger.error('error closing MCP server', {
         err,
@@ -141,9 +143,13 @@ try {
   process.on('SIGTERM', () => onSignal('SIGTERM'));
 
   if (config.http) {
-    httpServer = await startHttpServer(config.http, () => createMcpServer(ctx));
+    const started = await startHttpServer(config.http, makeServer, ctx.uploads);
+    httpServer = started.http;
+    mcp = started.mcp;
   } else {
-    await server.connect(new StdioServerTransport());
+    mcp = serveStdio(makeServer, {
+      onerror: (err) => rootLogger.error('mcp stdio error', { err }),
+    });
   }
   rootLogger.info('mcp-inbox ready');
 } catch (err) {

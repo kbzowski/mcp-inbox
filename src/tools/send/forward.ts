@@ -3,7 +3,12 @@ import { defineTool } from '../define-tool';
 import { buildRawMessage } from '../../imap/mime-builder';
 import { ensureBodyAndSource, ensureEnvelopeCached } from '../emails/shared';
 import { flattenCompose, sendRawAndAppendSent } from './shared';
-import { AddressList, AttachmentList, toMessageAttachments } from '../compose-schema';
+import {
+  AddressList,
+  AttachmentList,
+  releaseUploads,
+  toMessageAttachments,
+} from '../compose-schema';
 
 const Input = z.object({
   folder: z.string().min(1).describe('Folder of the original message.'),
@@ -100,7 +105,7 @@ export const forwardTool = defineTool({
           contentType: 'message/rfc822',
           contentDisposition: 'attachment',
         },
-        ...(toMessageAttachments(args.attachments) ?? []),
+        ...(toMessageAttachments(args.attachments, ctx.uploads) ?? []),
       ],
     });
 
@@ -111,6 +116,7 @@ export const forwardTool = defineTool({
       ...(compose.bcc.length > 0 && { bcc: compose.bcc }),
     };
     const result = await sendRawAndAppendSent(ctx, raw, envelope);
+    releaseUploads(args.attachments, ctx.uploads);
 
     return {
       content: [

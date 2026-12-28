@@ -3,6 +3,7 @@ import { openCache, type CacheHandle } from '@/cache/db';
 import { ImapClient } from '@/imap/client';
 import { SmtpClient } from '@/smtp/client';
 import type { ToolContext } from '@/tools/define-tool';
+import { UploadStore } from '@/uploads';
 
 const MIGRATIONS = resolve(process.cwd(), 'src/cache/migrations');
 
@@ -62,6 +63,7 @@ export function buildHarness(): IntegrationHarness {
     },
     embeddings: null,
     vectorsAvailable: cache.vectorsAvailable,
+    uploads: new UploadStore('http://127.0.0.1:0'),
     defaults: {
       fromAddress: 'test@localhost',
     },

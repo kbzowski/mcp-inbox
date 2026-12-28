@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { defineTool } from '../define-tool';
 import { buildRawMessage } from '../../imap/mime-builder';
 import { flattenCompose, sendRawAndAppendSent } from './shared';
-import { AddressList, AttachmentList, toMessageAttachments } from '../compose-schema';
+import {
+  AddressList,
+  AttachmentList,
+  releaseUploads,
+  toMessageAttachments,
+} from '../compose-schema';
 
 const Input = z.object({
   to: AddressList.describe('Recipient email address or array of addresses.'),
@@ -40,7 +45,7 @@ export const sendEmailTool = defineTool({
       ...(args.bcc !== undefined && { bcc: args.bcc }),
     });
     const fromAddress = compose.fromOrDefault(ctx.defaults.fromAddress);
-    const attachments = toMessageAttachments(args.attachments);
+    const attachments = toMessageAttachments(args.attachments, ctx.uploads);
 
     const raw = await buildRawMessage({
       from: fromAddress,
@@ -60,6 +65,7 @@ export const sendEmailTool = defineTool({
       ...(compose.bcc.length > 0 && { bcc: compose.bcc }),
     };
     const result = await sendRawAndAppendSent(ctx, raw, envelope);
+    releaseUploads(args.attachments, ctx.uploads);
 
     const summary = [
       `Sent to ${compose.to.join(', ')}${

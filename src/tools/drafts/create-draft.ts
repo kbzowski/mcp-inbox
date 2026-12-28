@@ -4,7 +4,12 @@ import { mapImapError } from '../../errors/mapper';
 import { ImapError } from '../../errors/types';
 import { buildRawMessage } from '../../imap/mime-builder';
 import { resolveSpecialFolder } from '../emails/shared';
-import { AddressList, AttachmentList, toMessageAttachments } from '../compose-schema';
+import {
+  AddressList,
+  AttachmentList,
+  releaseUploads,
+  toMessageAttachments,
+} from '../compose-schema';
 
 const Input = z.object({
   to: AddressList.describe('Recipient email address or array of addresses.'),
@@ -41,7 +46,7 @@ export const createDraftTool = defineTool({
   inputSchema: Input,
   handler: async (args, ctx) => {
     const folder = await resolveSpecialFolder(ctx, '\\Drafts', args.folder);
-    const attachments = toMessageAttachments(args.attachments);
+    const attachments = toMessageAttachments(args.attachments, ctx.uploads);
 
     const raw = await buildRawMessage({
       from: args.from ?? ctx.defaults.fromAddress,
@@ -66,6 +71,7 @@ export const createDraftTool = defineTool({
       if (err instanceof ImapError) throw err;
       throw mapImapError(err);
     }
+    releaseUploads(args.attachments, ctx.uploads);
 
     return {
       content: [

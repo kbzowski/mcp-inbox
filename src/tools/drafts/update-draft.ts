@@ -6,7 +6,12 @@ import { buildRawMessage } from '../../imap/mime-builder';
 import { createLogger } from '../../utils/logger';
 import { deleteEmail } from '../../cache/queries';
 import { deleteOrThrow, resolveSpecialFolder } from '../emails/shared';
-import { AddressList, AttachmentList, toMessageAttachments } from '../compose-schema';
+import {
+  AddressList,
+  AttachmentList,
+  releaseUploads,
+  toMessageAttachments,
+} from '../compose-schema';
 const log = createLogger('mcp-inbox:drafts');
 
 const Input = z.object({
@@ -40,7 +45,7 @@ export const updateDraftTool = defineTool({
   inputSchema: Input,
   handler: async (args, ctx) => {
     const folder = await resolveSpecialFolder(ctx, '\\Drafts', args.folder);
-    const attachments = toMessageAttachments(args.attachments);
+    const attachments = toMessageAttachments(args.attachments, ctx.uploads);
 
     const raw = await buildRawMessage({
       from: args.from ?? ctx.defaults.fromAddress,
@@ -71,6 +76,7 @@ export const updateDraftTool = defineTool({
       if (err instanceof ImapError) throw err;
       throw mapImapError(err);
     }
+    releaseUploads(args.attachments, ctx.uploads);
 
     // Step 2: now (and only now) delete the old UID. If this fails, the user
     // ends up with two drafts temporarily - annoying but not data-loss. The

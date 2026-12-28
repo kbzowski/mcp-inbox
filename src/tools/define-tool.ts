@@ -3,6 +3,7 @@ import type { AppConfig } from '../config/env';
 import type { CacheDb } from '../cache/db';
 import type { ImapClient } from '../imap/client';
 import type { SmtpClient } from '../smtp/client';
+import type { UploadStore } from '../uploads';
 
 /**
  * Runtime context passed to every tool handler. Tools receive the live
@@ -19,6 +20,8 @@ export interface ToolContext {
   embeddings: AppConfig['embeddings'];
   /** False when sqlite-vec has no build for this platform. */
   vectorsAvailable: boolean;
+  /** Null over stdio: uploads need the HTTP listener. */
+  uploads: UploadStore | null;
   /** Default sender + smtp config for tools that compose messages. */
   defaults: {
     fromAddress: string;

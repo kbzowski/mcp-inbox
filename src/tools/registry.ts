@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Tool } from '@modelcontextprotocol/server';
 import type { ToolDefinition } from './define-tool';
 import { listFoldersTool } from './folders/list-folders';
 import { listEmailsTool } from './emails/list-emails';
@@ -22,6 +23,7 @@ import { sendDraftTool } from './send/send-draft';
 import { replyTool } from './send/reply';
 import { forwardTool } from './send/forward';
 import { getAttachmentTool } from './attachments/get-attachment';
+import { createUploadTool } from './attachments/create-upload';
 
 /**
  * Every tool that exists. Adding a tool means importing it here and
@@ -61,6 +63,7 @@ export const tools: readonly ToolDefinition[] = [
   forwardTool,
   // Attachments (transient, memory-only)
   getAttachmentTool,
+  createUploadTool,
 ];
 
 export function findTool(name: string): ToolDefinition | undefined {
@@ -75,7 +78,7 @@ export function findTool(name: string): ToolDefinition | undefined {
 export interface McpToolEntry {
   name: string;
   description: string;
-  inputSchema: Record<string, unknown>;
+  inputSchema: Tool['inputSchema'];
   annotations: ToolDefinition['annotations'];
 }
 
@@ -91,7 +94,7 @@ export function listToolEntries(): McpToolEntry[] {
     inputSchema: z.toJSONSchema(t.inputSchema, {
       target: 'draft-7',
       unrepresentable: 'any',
-    }),
+    }) as Tool['inputSchema'],
     annotations: t.annotations,
   }));
 }

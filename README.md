@@ -95,6 +95,8 @@ To connect several clients to one server, run it over HTTP instead of stdio. Set
 
 Claude Code: `claude mcp add --transport http inbox http://localhost:3333/mcp --header "Authorization: Bearer your-token"`. The server is stateless and shares one IMAP connection and cache across clients. There is no TLS; keep it on localhost or put a reverse proxy in front.
 
+Over HTTP, attachments can skip the model context. `imap_create_upload` returns a one-time URL; the agent uploads the file with `curl -T file URL`, then passes `{ "upload_id": ... }` in `attachments`. The URL accepts one PUT of up to 25 MB and needs no bearer token (the unguessable id is the credential, like a signed URL). Files live in memory only and are deleted once the message is sent or saved, or after an hour. URLs point at `http://127.0.0.1:<MCP_HTTP_PORT>`; when the client reaches the server at another address (a remote host, a different published port, a reverse proxy), set `MCP_PUBLIC_URL`, e.g. `https://mail.example.com`.
+
 The image is Debian-based on purpose: `sqlite-vec` (semantic search) has no Alpine build. If your embeddings server runs on the host, use `host.docker.internal` instead of `localhost` in `IMAP_EMBEDDINGS_BASE_URL`.
 
 To run embeddings locally alongside the server, add the Ollama overlay: `docker compose -f compose.yaml -f compose.embeddings.yaml up -d`. It pulls `snowflake-arctic-embed2` (~1.2 GB) on first start and keeps Ollama off the host network, so mail text never leaves the machine. Its settings override any `IMAP_EMBEDDINGS_*` in `.env`, and the model change rebuilds the index.
@@ -126,6 +128,7 @@ All prefixed `imap_`. Read tools take `response_format: "markdown" | "json"` (de
 | `imap_index_folder` | `folders?, max_messages?` |
 | `imap_get_email` | `folder, uid` |
 | `imap_get_attachment` | `folder, uid, filename? \| part_id?, max_inline_mb?` |
+| `imap_create_upload` | `filename, content_type?` (HTTP only) |
 | `imap_list_drafts` | `folder?, limit?, offset?` |
 | `imap_get_draft` | `uid, folder?` |
 | `imap_mark_read` / `imap_mark_unread` | `folder, uid` |
@@ -144,7 +147,7 @@ All prefixed `imap_`. Read tools take `response_format: "markdown" | "json"` (de
 Worth knowing:
 
 - `imap_get_email` returns attachment metadata only. `imap_get_attachment` fetches bytes as base64 for one response, capped at 5 MB (`max_inline_mb`, up to 50). Nothing is written to disk.
-- Outgoing `attachments` are `{ filename, content_base64, content_type? }`. Those bytes cross the model context - a 2 MB PDF is roughly 2.7M characters. To pass on a file you did not create, forward it.
+- Outgoing `attachments` are `{ filename, content_base64, content_type? }` or `{ upload_id }`. Base64 bytes cross the model context - a 2 MB PDF is roughly 2.7M characters. Over HTTP, upload the file instead (see above). To pass on a file you did not create, forward it.
 - `imap_forward` attaches the original verbatim as `.eml`, so its attachments, signatures and DKIM survive.
 - `imap_reply` sets `\Answered` on the original (`mark_answered: false` to skip) and carries the full `References` chain.
 - `imap_set_flags` writes `\Flagged` and `\Answered` only. Read state and deletion have their own tools.

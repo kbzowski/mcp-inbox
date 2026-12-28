@@ -193,6 +193,48 @@ describeIfGreenmail('integration: compose/send/attachment against GreenMail', ()
     expect(Buffer.from(attBody.content_base64, 'base64').equals(bytes)).toBe(true);
   });
 
+  it('send_email attaches an uploaded file byte-for-byte, then drops the upload', async () => {
+    const uploads = harness.ctx.uploads;
+    if (!uploads) throw new Error('harness has no upload store');
+    const bytes = Buffer.from('%PDF-1.7\n% uploaded out of band\n%%EOF\n');
+    const { id } = uploads.create('uploaded.pdf', 'application/pdf');
+    uploads.claim(id);
+    uploads.commit(id, bytes);
+
+    const args = {
+      to: 'test@localhost',
+      subject: 'uploaded attachment',
+      attachments: [{ upload_id: id }],
+    };
+    const sent = await sendEmailTool.handler(args, harness.ctx);
+    expect(sent.isError).not.toBe(true);
+    await expect(sendEmailTool.handler(args, harness.ctx)).rejects.toThrow(/Unknown or expired/);
+
+    const list = await listEmailsTool.handler(
+      {
+        folder: 'INBOX',
+        limit: 100,
+        offset: 0,
+        unseen_only: false,
+        max_staleness_seconds: 0,
+        response_format: 'json',
+      },
+      harness.ctx,
+    );
+    const row = (
+      list.structuredContent as { emails: { uid: number; subject: string | null }[] }
+    ).emails.find((e) => e.subject === 'uploaded attachment');
+    expect(row).toBeDefined();
+    if (!row) return;
+
+    const att = await getAttachmentTool.handler(
+      { folder: 'INBOX', uid: row.uid, filename: 'uploaded.pdf', max_inline_mb: 5 },
+      harness.ctx,
+    );
+    const attBody = att.structuredContent as { content_base64: string };
+    expect(Buffer.from(attBody.content_base64, 'base64').equals(bytes)).toBe(true);
+  });
+
   it('get_attachment downloads inline base64 bytes of a real attachment', async () => {
     const pdfBytes = Buffer.from('%PDF-1.4\n% integration test body\n%%EOF\n');
     await seedEmail({

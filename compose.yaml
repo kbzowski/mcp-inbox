@@ -10,6 +10,9 @@ services:
       IMAP_CACHE_DIR: /data
       MCP_HTTP_PORT: '3333'
       MCP_HTTP_HOST: 0.0.0.0 # inside the container only; the port below is host-local
+      # Base of attachment upload URLs. Set it when clients reach the server
+      # elsewhere than http://127.0.0.1:3333 (remote host, reverse proxy).
+      # MCP_PUBLIC_URL: https://mail.example.com
     ports:
       - '127.0.0.1:3333:3333'
     volumes:

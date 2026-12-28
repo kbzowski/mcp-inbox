@@ -1,9 +1,4 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-  type CallToolResult,
-} from '@modelcontextprotocol/sdk/types.js';
+import { Server, type CallToolResult } from '@modelcontextprotocol/server';
 import pkg from '../package.json' with { type: 'json' };
 import { isMcpInboxError } from './errors/mapper';
 import { createLogger } from './utils/logger';
@@ -30,11 +25,11 @@ export function createMcpServer(ctx: ToolContext): Server {
     },
   );
 
-  server.setRequestHandler(ListToolsRequestSchema, () => {
+  server.setRequestHandler('tools/list', () => {
     return { tools: listToolEntries() };
   });
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler('tools/call', async (request) => {
     const toolName = request.params.name;
     const tool = findTool(toolName);
     if (!tool) {
