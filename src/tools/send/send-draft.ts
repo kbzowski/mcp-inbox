@@ -68,6 +68,13 @@ export const sendDraftTool = defineTool({
           `Draft UID ${String(args.uid)} has no recipients. Update the draft before sending.`,
         );
       }
+      // mailparser reports an address it cannot parse as ''. Sending would skip
+      // that recipient silently and then delete the draft.
+      if ([envelopeFrom, ...envelopeTo].includes('')) {
+        throw new ToolInputError(
+          `Draft UID ${String(args.uid)} has an invalid sender or recipient address. Update the draft before sending.`,
+        );
+      }
     } catch (err) {
       lock.release();
       if (err instanceof ImapError || err instanceof ToolInputError) throw err;

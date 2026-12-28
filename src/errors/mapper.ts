@@ -90,11 +90,18 @@ export function mapSmtpError(err: unknown): SmtpError {
     );
   }
 
+  if (code === 'EENVELOPE') {
+    return new SmtpError(
+      'SMTP_SEND_FAILED',
+      'The sender or every recipient address was rejected. Check the from/to/cc/bcc addresses.',
+      err,
+    );
+  }
+
   if (
     code === 'ECONNECTION' ||
     code === 'ECONNREFUSED' ||
     code === 'ETIMEDOUT' ||
-    code === 'EENVELOPE' ||
     lower.includes('cannot connect') ||
     lower.includes('could not connect') ||
     lower.includes('connection refused')

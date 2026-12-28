@@ -1,5 +1,7 @@
+import addressparser from 'nodemailer/lib/addressparser/index.js';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import type Mail from 'nodemailer/lib/mailer/index.js';
+import { ToolInputError } from '../errors/types';
 
 /**
  * Input shape for building a raw RFC 2822 message.
@@ -47,6 +49,8 @@ export interface BuildMessageInput {
  * nodemailer's battle-tested builder.
  */
 export async function buildRawMessage(input: BuildMessageInput): Promise<Buffer> {
+  assertAddresses(input);
+
   const options: Mail.Options = {
     from: input.from,
     to: input.to,
@@ -64,4 +68,18 @@ export async function buildRawMessage(input: BuildMessageInput): Promise<Buffer>
   const composer = new MailComposer(options);
   const message = composer.compile();
   return await message.build();
+}
+
+/** nodemailer leaves an entry it cannot parse out of the headers without an error. */
+function assertAddresses(input: BuildMessageInput): void {
+  for (const field of ['from', 'to', 'cc', 'bcc'] as const) {
+    for (const value of [input[field] ?? []].flat()) {
+      const parsed = addressparser(value, { flatten: true });
+      if (parsed.some((a) => a.address === '')) {
+        throw new ToolInputError(
+          `Invalid address in \`${field}\`: ${value}. Use "user@example.com" or "Name <user@example.com>".`,
+        );
+      }
+    }
+  }
 }

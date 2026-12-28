@@ -67,15 +67,14 @@
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "drizzle-orm": "1.0.0-rc.6",
-    "imapflow": "^2.12.2",
-    "mailparser": "^3.15.0",
-    "nodemailer": "^10.6.1",
+    "imapflow": "^2.15.2",
+    "mailparser": "^3.15.15",
+    "nodemailer": "^11.4.1",
     "sqlite-vec": "0.1.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@types/mailparser": "^3.9.0",
     "@types/node": "^26.6.6",
     "drizzle-kit": "1.0.0-rc.6",
     "esbuild": "^0.28.2",
@@ -83,7 +82,7 @@
     "oxfmt": "^0.79.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2008",
-    "testcontainers": "^12.2.2",
+    "testcontainers": "^12.2.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

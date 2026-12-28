@@ -155,4 +155,25 @@ describe('buildRawMessage', () => {
     const parsed = await simpleParser(raw);
     expect(parsed.messageId).toMatch(/^<.+@.+>$/);
   });
+
+  it.each([
+    ['to', { to: ['bob@example.com', 'bob@example.com Bob'] }],
+    ['cc', { to: 'bob@example.com', cc: 'bob@example.com, nobody' }],
+    ['bcc', { to: 'bob@example.com', bcc: 'nobody' }],
+  ])('rejects an unparseable address in %s instead of dropping it', async (field, addrs) => {
+    await expect(
+      buildRawMessage({ from: 'alice@example.com', subject: 'x', text: 'x', ...addrs }),
+    ).rejects.toThrow(`\`${field}\``);
+  });
+
+  it('accepts lists, names and groups', async () => {
+    const raw = await buildRawMessage({
+      from: 'Alice <alice@example.com>',
+      to: 'bob@example.com, Carol <carol@example.com>',
+      cc: 'team: dan@example.com, eve@example.com;',
+      subject: 'x',
+      text: 'x',
+    });
+    expect(raw.toString()).toMatch(/^To: bob@example\.com, Carol <carol@example\.com>\r$/m);
+  });
 });
