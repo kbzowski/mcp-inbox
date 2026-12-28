@@ -6,7 +6,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "mcp-inbox": "./dist/index.js"
+    "mcp-inbox": "dist/index.js"
   },
   "files": [
     "dist",
